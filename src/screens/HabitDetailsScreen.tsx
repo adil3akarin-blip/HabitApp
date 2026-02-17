@@ -19,6 +19,7 @@ import { colors, glowShadow, radii } from '../theme/tokens';
 import PressFeedback from '../ui/press/PressFeedback';
 import StreakFlame from '../ui/svg/StreakFlame';
 import { hapticSuccess, hapticTap, hapticWarning } from '../utils/haptics';
+import { feedbackMilestone } from '../utils/sounds';
 
 const MILESTONE_STREAKS = [
   { days: 7, label: '🔥 7 Day Streak!' },
@@ -68,6 +69,7 @@ export default function HabitDetailsScreen({ route, navigation }: HabitDetailsSc
     if (isMilestoneStreak) {
       const timer = setTimeout(() => {
         hapticSuccess();
+        feedbackMilestone();
       }, 600);
       return () => clearTimeout(timer);
     }

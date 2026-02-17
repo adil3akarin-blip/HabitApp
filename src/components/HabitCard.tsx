@@ -16,7 +16,7 @@ import { colors, glowShadow, radii } from '../theme/tokens';
 import CheckDraw from '../ui/svg/CheckDraw';
 import ConfettiBurst, { ConfettiBurstRef } from '../ui/svg/ConfettiBurst';
 import StreakFlame from '../ui/svg/StreakFlame';
-import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { feedbackComplete, feedbackTap } from '../utils/sounds';
 import HabitGrid from './HabitGrid';
 import AnimatedPressable from './ui/AnimatedPressable';
 
@@ -108,7 +108,7 @@ function HabitCard({
     const willToggleOn = !isDailyMulti && !isCompletedToday;
 
     if (willComplete || willToggleOn) {
-      hapticSuccess();
+      feedbackComplete();
       confettiRef.current?.play();
       // Celebration: compress → overshoot → settle
       toggleScale.value = withSequence(
@@ -117,7 +117,7 @@ function HabitCard({
         withSpring(1, spring.tight),
       );
     } else {
-      hapticTap();
+      feedbackTap();
       // Standard: compress → spring back
       toggleScale.value = withSequence(
         withTiming(press.scaleTiny, timing.snappy),

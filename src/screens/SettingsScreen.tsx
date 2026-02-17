@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AnimatedSection from '../components/AnimatedSection';
 import GlassSurface from '../components/ui/GlassSurface';
@@ -9,12 +9,20 @@ import * as backupRepo from '../db/backupRepo';
 import { useHabitsStore } from '../state/useHabitsStore';
 import { colors, glowShadow } from '../theme/tokens';
 import PressFeedback from '../ui/press/PressFeedback';
-import { hapticSuccess, hapticWarning } from '../utils/haptics';
+import { hapticSuccess, hapticTap, hapticWarning } from '../utils/haptics';
+import { areSoundsEnabled, setSoundsEnabled } from '../utils/sounds';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [soundsOn, setSoundsOn] = useState(areSoundsEnabled());
+
+  const handleSoundToggle = (value: boolean) => {
+    setSoundsOn(value);
+    setSoundsEnabled(value);
+    hapticTap();
+  };
 
   const handleExport = async () => {
     setIsExporting(true);
@@ -97,6 +105,17 @@ export default function SettingsScreen() {
             <Text style={styles.settingValue}>Dark</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
           </PressFeedback>
+          <View style={[styles.settingRow, styles.lastRow]}>
+            <Ionicons name="volume-high-outline" size={20} color={colors.textSecondary} />
+            <Text style={styles.settingLabel}>Sound effects</Text>
+            <Switch
+              value={soundsOn}
+              onValueChange={handleSoundToggle}
+              trackColor={{ false: colors.glassStrong, true: colors.accentA + '60' }}
+              thumbColor={soundsOn ? colors.accentA : colors.textSecondary}
+              ios_backgroundColor={colors.glassStrong}
+            />
+          </View>
         </GlassSurface>
         </AnimatedSection>
 
