@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -12,8 +12,9 @@ import { todayISO } from '../domain/dates';
 import { Habit } from '../domain/models';
 import { computeLongestStreak, computeStreak } from '../domain/streaks';
 import { press, spring, timing } from '../motion/tokens';
+import { useSoundStore } from '../store/sound.store';
 import { colors, radii } from '../theme/tokens';
-import { hapticTap } from '../utils/haptics';
+import { hapticSuccess, hapticTap } from '../utils/haptics';
 import HabitGrid from './HabitGrid';
 import AnimatedPressable from './ui/AnimatedPressable';
 
@@ -54,6 +55,8 @@ function HabitCard({
   const isCompletedToday = isDailyMulti
     ? todayCount >= habit.goalTarget
     : completions.has(today);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const playSound = useSoundStore((s) => s.play);
 
   const gridActiveDates = useMemo(() => {
     if (!isDailyMulti) return completions;
@@ -91,10 +94,20 @@ function HabitCard({
   }));
 
   const handleTogglePress = () => {
-    hapticTap();
-
     const willComplete = isDailyMulti && (todayCount + 1 >= habit.goalTarget) && !isCompletedToday;
     const willToggleOn = !isDailyMulti && !isCompletedToday;
+    const willToggleOff = !isDailyMulti && isCompletedToday;
+    const willReset = isDailyMulti && isCompletedToday;
+
+    if (willComplete || willToggleOn) {
+      hapticSuccess();
+      playSound('success');
+    } else if (willToggleOff || willReset) {
+      hapticTap();
+    } else {
+      hapticTap();
+      playSound('tap');
+    }
 
     if (willComplete || willToggleOn) {
       // Celebration: compress → overshoot → settle

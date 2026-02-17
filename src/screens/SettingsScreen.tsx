@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
+import Slider from '@react-native-community/slider';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AnimatedSection from '../components/AnimatedSection';
 import GlassSurface from '../components/ui/GlassSurface';
 import { pickBackupFile, readBackupFromFile, shareFile, writeBackupToFile } from '../data/backupFile';
 import * as backupRepo from '../db/backupRepo';
 import { useHabitsStore } from '../state/useHabitsStore';
+import { useSoundStore } from '../store/sound.store';
 import { colors } from '../theme/tokens';
 import { hapticSuccess, hapticWarning } from '../utils/haptics';
 
@@ -15,6 +17,14 @@ export default function SettingsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
 
+  const soundEnabled = useSoundStore((s) => s.enabled);
+  const sfxVolume = useSoundStore((s) => s.sfxVolume);
+  const reduceSensory = useSoundStore((s) => s.reduceSensory);
+  const setSoundEnabled = useSoundStore((s) => s.setEnabled);
+  const setSfxVolume = useSoundStore((s) => s.setSfxVolume);
+  const setReduceSensory = useSoundStore((s) => s.setReduceSensory);
+  const playSound = useSoundStore((s) => s.play);
+
   const handleExport = async () => {
     setIsExporting(true);
     try {
@@ -22,6 +32,7 @@ export default function SettingsScreen() {
       const { uri } = await writeBackupToFile(backup);
       await shareFile(uri);
       hapticSuccess();
+      playSound('success');
     } catch (e: any) {
       Alert.alert('Export failed', e.message || 'An unexpected error occurred.');
     } finally {
@@ -43,6 +54,7 @@ export default function SettingsScreen() {
       }
 
       hapticWarning();
+      playSound('error');
       Alert.alert(
         'Import backup?',
         `This will replace your current habits and history. This can't be undone.\n\n${backup.habits.length} habits, ${backup.completions.length} completions`,
@@ -57,6 +69,7 @@ export default function SettingsScreen() {
                 await backupRepo.importBackupReplace(backup);
                 await useHabitsStore.getState().refresh();
                 hapticSuccess();
+                playSound('success');
                 Alert.alert('Import complete', 'Your data has been restored.');
               } catch (e: any) {
                 Alert.alert('Import failed', e.message || 'An unexpected error occurred.');
@@ -137,6 +150,56 @@ export default function SettingsScreen() {
 
         <AnimatedSection index={3}>
         <GlassSurface style={styles.section}>
+          <Text style={styles.sectionTitle}>Sound</Text>
+          <View style={styles.settingRow}>
+            <Ionicons name="volume-high-outline" size={20} color={colors.textSecondary} />
+            <Text style={styles.settingLabel}>UI Sounds</Text>
+            <Switch
+              value={soundEnabled}
+              onValueChange={setSoundEnabled}
+              trackColor={{ false: colors.glassStrong, true: colors.accentA }}
+            />
+          </View>
+          {soundEnabled && (
+            <View style={[styles.settingRow, styles.sliderRow]}>
+              <Ionicons name="volume-low" size={16} color={colors.textFaint} />
+              <Slider
+                style={styles.slider}
+                minimumValue={0}
+                maximumValue={1}
+                step={0.05}
+                value={sfxVolume}
+                onSlidingComplete={setSfxVolume}
+                minimumTrackTintColor={colors.accentA}
+                maximumTrackTintColor={colors.glassStrong}
+                thumbTintColor={colors.accentA}
+              />
+              <Ionicons name="volume-high" size={16} color={colors.textFaint} />
+            </View>
+          )}
+          {soundEnabled && (
+            <View style={styles.settingRow}>
+              <Ionicons name="eye-off-outline" size={20} color={colors.textSecondary} />
+              <Text style={styles.settingLabel}>Reduce sensory</Text>
+              <Switch
+                value={reduceSensory}
+                onValueChange={setReduceSensory}
+                trackColor={{ false: colors.glassStrong, true: colors.accentA }}
+              />
+            </View>
+          )}
+          <TouchableOpacity
+            style={[styles.settingRow, styles.lastRow]}
+            onPress={() => playSound('tap')}
+          >
+            <Ionicons name="play-circle-outline" size={20} color={colors.textSecondary} />
+            <Text style={styles.settingLabel}>Test sound</Text>
+          </TouchableOpacity>
+        </GlassSurface>
+        </AnimatedSection>
+
+        <AnimatedSection index={4}>
+        <GlassSurface style={styles.section}>
           <Text style={styles.sectionTitle}>About</Text>
           <View style={styles.settingRow}>
             <Ionicons name="information-circle-outline" size={20} color={colors.textSecondary} />
@@ -214,6 +277,13 @@ const styles = StyleSheet.create({
   },
   lastRow: {
     borderBottomWidth: 0,
+  },
+  sliderRow: {
+    paddingVertical: 8,
+  },
+  slider: {
+    flex: 1,
+    marginHorizontal: 8,
   },
   settingLabel: {
     flex: 1,

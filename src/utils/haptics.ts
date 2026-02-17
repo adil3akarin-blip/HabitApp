@@ -1,5 +1,13 @@
 import * as Haptics from "expo-haptics";
 
+export async function hapticSelection(): Promise<void> {
+  try {
+    await Haptics.selectionAsync();
+  } catch (e) {
+    // Silently fail - haptics not available
+  }
+}
+
 export async function hapticTap(): Promise<void> {
   try {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

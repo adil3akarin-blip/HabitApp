@@ -28,6 +28,7 @@ import {
   scheduleHabitReminder,
 } from '../domain/notifications';
 import { useHabitsStore } from '../state/useHabitsStore';
+import { useSoundStore } from '../store/sound.store';
 import { colors, radii } from '../theme/tokens';
 import { hapticSuccess } from '../utils/haptics';
 
@@ -59,6 +60,7 @@ export default function HabitFormScreen({ navigation, route }: HabitFormScreenPr
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderHour, setReminderHour] = useState('09');
   const [reminderMinute, setReminderMinute] = useState('00');
+  const playSound = useSoundStore((s) => s.play);
 
   useEffect(() => {
     if (existingHabit) {
@@ -171,9 +173,12 @@ export default function HabitFormScreen({ navigation, route }: HabitFormScreenPr
           }
         }
       }
+      hapticSuccess();
+      playSound('success');
       navigation.goBack();
     } catch (error) {
       console.error('Save error:', error);
+      playSound('error');
       Alert.alert('Error', 'Failed to save habit');
     }
   };
@@ -339,10 +344,7 @@ export default function HabitFormScreen({ navigation, route }: HabitFormScreenPr
         <AnimatedSection index={7}>
         <AnimatedPressable
           style={styles.saveButton}
-          onPress={async () => {
-            await handleSave();
-            hapticSuccess();
-          }}
+          onPress={handleSave}
           scaleValue={0.98}
         >
           <Text style={styles.saveButtonText}>

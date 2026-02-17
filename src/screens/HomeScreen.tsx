@@ -13,6 +13,7 @@ import GlassSurface from '../components/ui/GlassSurface';
 import { toISODate, todayISO } from '../domain/dates';
 import { Habit } from '../domain/models';
 import { useHabitsStore } from '../state/useHabitsStore';
+import { useSoundStore } from '../store/sound.store';
 import { colors, radii } from '../theme/tokens';
 import { hapticSuccess } from '../utils/haptics';
 
@@ -23,6 +24,7 @@ type HomeScreenProps = {
 export default function HomeScreen({ navigation }: HomeScreenProps) {
   const { habits, isLoading, refresh, toggleToday, incrementToday, resetTodayCount, completionsByHabitId, countsByHabitId, gridRangeDays, seedSampleHabits } = useHabitsStore();
   const [isSeeding, setIsSeeding] = useState(false);
+  const playSound = useSoundStore((s) => s.play);
 
   const { startISO, endISO } = useMemo(() => {
     const end = new Date();
@@ -84,6 +86,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     try {
       await seedSampleHabits();
       hapticSuccess();
+      playSound('success');
     } finally {
       setIsSeeding(false);
     }

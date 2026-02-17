@@ -1,25 +1,26 @@
 import {
-    addDays,
-    endOfMonth,
-    endOfWeek,
-    format,
-    isSameDay,
-    isSameMonth,
-    startOfMonth,
-    startOfWeek,
+  addDays,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isSameDay,
+  isSameMonth,
+  startOfMonth,
+  startOfWeek,
 } from 'date-fns';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-    withSequence,
-    withSpring,
-    withTiming,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { toISODate } from '../domain/dates';
+import { useSoundStore } from '../store/sound.store';
 import { colors } from '../theme/tokens';
-import { hapticTap } from '../utils/haptics';
+import { hapticSelection } from '../utils/haptics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -60,9 +61,12 @@ const DayCellComponent = React.memo(function DayCellComponent({
     transform: [{ scale: scale.value }],
   }));
 
+  const playSound = useSoundStore((s) => s.play);
+
   const handlePress = () => {
     if (isDisabled) return;
-    hapticTap();
+    hapticSelection();
+    if (!isActive) playSound('tap');
     scale.value = withSequence(
       withTiming(0.85, { duration: 60 }),
       withSpring(1, { damping: 12, stiffness: 400 })

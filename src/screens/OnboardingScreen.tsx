@@ -1,23 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
 import {
-  Dimensions,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Dimensions,
+    NativeScrollEvent,
+    NativeSyntheticEvent,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from 'react-native';
 import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AnimatedPressable from '../components/ui/AnimatedPressable';
 import * as appMetaRepo from '../db/appMetaRepo';
 import { spring } from '../motion/tokens';
+import { useSoundStore } from '../store/sound.store';
 import { colors, radii } from '../theme/tokens';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 
@@ -52,6 +53,7 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const [currentPage, setCurrentPage] = useState(0);
+  const playSound = useSoundStore((s) => s.play);
 
   const dotPosition = useSharedValue(0);
 
@@ -69,6 +71,7 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
 
   const handleNext = () => {
     hapticTap();
+    playSound('tap');
     if (currentPage < PAGES.length - 1) {
       scrollRef.current?.scrollTo({ x: (currentPage + 1) * SCREEN_WIDTH, animated: true });
     }
@@ -76,12 +79,14 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
 
   const handleComplete = async () => {
     hapticSuccess();
+    playSound('success');
     await appMetaRepo.setBool('onboardingCompleted', true);
     onComplete();
   };
 
   const handleSkip = async () => {
     hapticTap();
+    playSound('tap');
     await appMetaRepo.setBool('onboardingCompleted', true);
     onComplete();
   };

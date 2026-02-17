@@ -8,6 +8,7 @@ import LiquidTabs from '../../components/LiquidTabs';
 import * as appMetaRepo from '../../db/appMetaRepo';
 import OnboardingScreen from '../../screens/OnboardingScreen';
 import SettingsScreen from '../../screens/SettingsScreen';
+import { useSoundStore } from '../../store/sound.store';
 import { colors } from '../../theme/tokens';
 import HomeStack, { getTabBarVisibility } from './HomeStack';
 
@@ -99,9 +100,13 @@ function TabsNavigator() {
 export default function AppNavigator() {
   const [isLoading, setIsLoading] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const initSound = useSoundStore((s) => s.init);
+  const unloadSound = useSoundStore((s) => s.unload);
 
   useEffect(() => {
     checkOnboarding();
+    initSound();
+    return () => { unloadSound(); };
   }, []);
 
   const checkOnboarding = async () => {

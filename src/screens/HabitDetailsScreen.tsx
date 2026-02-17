@@ -15,6 +15,7 @@ import { todayISO, toISODate } from '../domain/dates';
 import { computeGoalProgress } from '../domain/goals';
 import { computeLongestStreak, computeStreak } from '../domain/streaks';
 import { useHabitsStore } from '../state/useHabitsStore';
+import { useSoundStore } from '../store/sound.store';
 import { colors, radii } from '../theme/tokens';
 import { hapticWarning } from '../utils/haptics';
 
@@ -26,6 +27,7 @@ type HabitDetailsScreenProps = {
 export default function HabitDetailsScreen({ route, navigation }: HabitDetailsScreenProps) {
   const { habitId } = route.params;
   const { habits, completionsByHabitId, countsByHabitId, toggleDate, deleteHabit } = useHabitsStore();
+  const playSound = useSoundStore((s) => s.play);
   
   const habit = habits.find((h) => h.id === habitId);
   const completions = completionsByHabitId[habitId] || new Set<string>();
@@ -249,6 +251,7 @@ export default function HabitDetailsScreen({ route, navigation }: HabitDetailsSc
                   style: 'destructive',
                   onPress: async () => {
                     hapticWarning();
+                    playSound('error');
                     try {
                       await deleteHabit(habitId);
                       navigation.goBack();
