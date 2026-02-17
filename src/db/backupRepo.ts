@@ -61,6 +61,7 @@ export async function importBackupReplace(backup: BackupV1): Promise<void> {
   const db = await getDatabase();
   await db.withExclusiveTransactionAsync(async (tx) => {
     await tx.runAsync('DELETE FROM completions');
+    await tx.runAsync('DELETE FROM habit_markov');
     await tx.runAsync('DELETE FROM habits');
 
     for (const habit of backup.habits) {

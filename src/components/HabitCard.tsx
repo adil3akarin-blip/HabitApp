@@ -11,10 +11,12 @@ import Animated, {
 import { todayISO } from '../domain/dates';
 import { Habit } from '../domain/models';
 import { computeLongestStreak, computeStreak } from '../domain/streaks';
+import { MarkovMetrics } from '../markov/types';
 import { press, spring, timing } from '../motion/tokens';
 import { colors, radii } from '../theme/tokens';
 import { hapticTap } from '../utils/haptics';
 import HabitGrid from './HabitGrid';
+import MomentumBadge from './MomentumBadge';
 import AnimatedPressable from './ui/AnimatedPressable';
 
 const AnimatedPressableView = Animated.createAnimatedComponent(Pressable);
@@ -26,6 +28,7 @@ interface HabitCardProps {
   todayCount?: number;
   startISO: string;
   endISO: string;
+  markovMetrics?: MarkovMetrics;
   onToggleToday: () => void;
   onIncrementToday?: () => void;
   onResetToday?: () => void;
@@ -43,6 +46,7 @@ function HabitCard({
   todayCount = 0,
   startISO,
   endISO,
+  markovMetrics,
   onToggleToday,
   onIncrementToday,
   onResetToday,
@@ -161,6 +165,9 @@ function HabitCard({
           />
         </AnimatedPressableView>
       </View>
+      <View style={styles.momentumRow}>
+        <MomentumBadge metrics={markovMetrics} habitColor={habit.color} />
+      </View>
       <View style={styles.bottomRow}>
         <View style={styles.statsColumn}>
           <View style={styles.statItem}>
@@ -251,10 +258,16 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     zIndex: 1,
   },
+  momentumRow: {
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   bottomRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginTop: 14,
+    marginTop: 10,
     gap: 14,
   },
   statsColumn: {

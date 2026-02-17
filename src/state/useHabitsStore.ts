@@ -5,6 +5,7 @@ import * as habitsRepo from "../db/habitsRepo";
 import { todayISO, toISODate } from "../domain/dates";
 import { Habit, HabitInput, HabitPatch } from "../domain/models";
 import { cancelHabitReminder } from "../domain/notifications";
+import { useMarkovStore } from "./useMarkovStore";
 
 interface HabitsState {
   habits: Habit[];
@@ -71,6 +72,11 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       const startISO = toISODate(subDays(new Date(), gridRangeDays));
 
       await get().loadCompletionsForRange(startISO, endISO);
+
+      // Load Markov metrics for all habits
+      const { habits: loadedHabits } = get();
+      const habitIds = loadedHabits.map((h) => h.id);
+      await useMarkovStore.getState().loadAll(habitIds);
     } finally {
       set({ isLoading: false });
     }
@@ -101,6 +107,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
     // Persist
     await completionsRepo.incrementCount(habitId, today);
+
+    // Update Markov model
+    useMarkovStore.getState().onCheckIn(habitId, true);
   },
 
   resetTodayCount: async (habitId: string) => {
@@ -123,6 +132,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
     // Persist
     await completionsRepo.deleteForDate(habitId, today);
+
+    // Rebuild Markov model after reset
+    useMarkovStore.getState().rebuild(habitId);
   },
 
   toggleDate: async (habitId: string, dateISO: string) => {
@@ -158,6 +170,10 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
     // Persist to DB
     await completionsRepo.toggle(habitId, dateISO);
+
+    // Update Markov model
+    const didComplete = newSet.has(dateISO);
+    useMarkovStore.getState().onCheckIn(habitId, didComplete);
   },
 
   createHabit: async (data: HabitInput) => {
@@ -210,6 +226,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       }
 
       await habitsRepo.deleteHabit(id);
+
+      // Clean up Markov data
+      await useMarkovStore.getState().removeHabit(id);
     } catch (error) {
       // Restore previous state on failure
       if (habitToDelete) {

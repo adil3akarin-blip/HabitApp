@@ -68,5 +68,18 @@ export async function runMigrations(): Promise<void> {
     );
   `);
 
+  // Create habit_markov table for Markov chain data
+  await execAsync(`
+    CREATE TABLE IF NOT EXISTS habit_markov (
+      habit_id TEXT PRIMARY KEY,
+      k INTEGER NOT NULL DEFAULT 4,
+      alpha REAL NOT NULL DEFAULT 1.0,
+      counts_json TEXT NOT NULL DEFAULT '[]',
+      matrix_json TEXT NOT NULL DEFAULT '[]',
+      current_state TEXT NOT NULL DEFAULT 'cold',
+      updated_at INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+
   console.log("migrations ok");
 }

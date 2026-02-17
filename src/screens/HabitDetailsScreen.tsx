@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { HomeStackParamList } from '../app/navigation/HomeStack';
 import AnimatedSection from '../components/AnimatedSection';
 import CalendarMonth from '../components/CalendarMonth';
+import MomentumInsight from '../components/MomentumInsight';
 import AnimatedPressable from '../components/ui/AnimatedPressable';
 import GlassSurface from '../components/ui/GlassSurface';
 import Pill from '../components/ui/Pill';
@@ -15,6 +16,7 @@ import { todayISO, toISODate } from '../domain/dates';
 import { computeGoalProgress } from '../domain/goals';
 import { computeLongestStreak, computeStreak } from '../domain/streaks';
 import { useHabitsStore } from '../state/useHabitsStore';
+import { useMarkovStore } from '../state/useMarkovStore';
 import { colors, radii } from '../theme/tokens';
 import { hapticWarning } from '../utils/haptics';
 
@@ -26,6 +28,7 @@ type HabitDetailsScreenProps = {
 export default function HabitDetailsScreen({ route, navigation }: HabitDetailsScreenProps) {
   const { habitId } = route.params;
   const { habits, completionsByHabitId, countsByHabitId, toggleDate, deleteHabit } = useHabitsStore();
+  const markovMetrics = useMarkovStore((s) => s.metricsByHabitId[habitId]);
   
   const habit = habits.find((h) => h.id === habitId);
   const completions = completionsByHabitId[habitId] || new Set<string>();
@@ -181,6 +184,13 @@ export default function HabitDetailsScreen({ route, navigation }: HabitDetailsSc
         </AnimatedSection>
 
         <AnimatedSection index={2}>
+        <MomentumInsight
+          metrics={markovMetrics}
+          habitColor={habit.color}
+        />
+        </AnimatedSection>
+
+        <AnimatedSection index={3}>
         <GlassSurface style={styles.goalSection}>
           <Text style={styles.goalLabel}>{goalLabel}</Text>
           <View style={styles.progressRow}>
@@ -208,7 +218,7 @@ export default function HabitDetailsScreen({ route, navigation }: HabitDetailsSc
         </GlassSurface>
         </AnimatedSection>
 
-        <AnimatedSection index={3}>
+        <AnimatedSection index={4}>
         <GlassSurface style={styles.calendarSection}>
           <View style={styles.monthHeader}>
             <TouchableOpacity onPress={handlePrevMonth} style={styles.monthButton}>
@@ -231,7 +241,7 @@ export default function HabitDetailsScreen({ route, navigation }: HabitDetailsSc
         </GlassSurface>
         </AnimatedSection>
 
-        <AnimatedSection index={4}>
+        <AnimatedSection index={5}>
         {!hasCompletionsInMonth ? (
           <Text style={styles.hint}>Tip: Tap a day to mark it done.</Text>
         ) : <View style={{ height: 12 }} />}

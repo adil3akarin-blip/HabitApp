@@ -1,5 +1,5 @@
-import { queryAsync, runAsync } from "./sqlite";
 import { Habit, HabitInput, HabitPatch } from "../domain/models";
+import { queryAsync, runAsync } from "./sqlite";
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
@@ -153,5 +153,6 @@ export async function unarchive(id: string): Promise<void> {
 
 export async function deleteHabit(id: string): Promise<void> {
   await runAsync(`DELETE FROM completions WHERE habitId = ?`, [id]);
+  await runAsync(`DELETE FROM habit_markov WHERE habit_id = ?`, [id]);
   await runAsync(`DELETE FROM habits WHERE id = ?`, [id]);
 }

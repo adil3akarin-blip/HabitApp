@@ -13,6 +13,7 @@ import GlassSurface from '../components/ui/GlassSurface';
 import { toISODate, todayISO } from '../domain/dates';
 import { Habit } from '../domain/models';
 import { useHabitsStore } from '../state/useHabitsStore';
+import { useMarkovStore } from '../state/useMarkovStore';
 import { colors, radii } from '../theme/tokens';
 import { hapticSuccess } from '../utils/haptics';
 
@@ -22,6 +23,7 @@ type HomeScreenProps = {
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
   const { habits, isLoading, refresh, toggleToday, incrementToday, resetTodayCount, completionsByHabitId, countsByHabitId, gridRangeDays, seedSampleHabits } = useHabitsStore();
+  const markovMetrics = useMarkovStore((s) => s.metricsByHabitId);
   const [isSeeding, setIsSeeding] = useState(false);
 
   const { startISO, endISO } = useMemo(() => {
@@ -67,6 +69,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             todayCount={counts[today] || 0}
             startISO={startISO}
             endISO={endISO}
+            markovMetrics={markovMetrics[habit.id]}
             onToggleToday={() => toggleToday(habit.id)}
             onIncrementToday={() => incrementToday(habit.id)}
             onResetToday={() => resetTodayCount(habit.id)}
@@ -76,7 +79,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </AnimatedListItem>
       );
     },
-    [completionsByHabitId, countsByHabitId, startISO, endISO, toggleToday, incrementToday, resetTodayCount, navigation]
+    [completionsByHabitId, countsByHabitId, markovMetrics, startISO, endISO, toggleToday, incrementToday, resetTodayCount, navigation]
   );
 
   const handleSeedSamples = async () => {
