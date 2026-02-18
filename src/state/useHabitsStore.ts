@@ -5,16 +5,21 @@ import * as habitsRepo from "../db/habitsRepo";
 import { todayISO, toISODate } from "../domain/dates";
 import { Habit, HabitInput, HabitPatch } from "../domain/models";
 import { cancelHabitReminder } from "../domain/notifications";
+import * as markovService from "../markov/markovService";
+import { MarkovSnapshot } from "../markov/types";
 
 interface HabitsState {
   habits: Habit[];
   completionsByHabitId: Record<string, Set<string>>;
   countsByHabitId: Record<string, Record<string, number>>;
+  markovByHabitId: Record<string, MarkovSnapshot>;
   isLoading: boolean;
   gridRangeDays: number;
 
   loadHabits: () => Promise<void>;
   loadCompletionsForRange: (startISO: string, endISO: string) => Promise<void>;
+  loadMarkov: () => Promise<void>;
+  recomputeMarkov: (habitId: string) => Promise<void>;
   refresh: () => Promise<void>;
   toggleToday: (habitId: string) => Promise<void>;
   incrementToday: (habitId: string) => Promise<void>;
@@ -31,6 +36,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   habits: [],
   completionsByHabitId: {},
   countsByHabitId: {},
+  markovByHabitId: {},
   isLoading: false,
   gridRangeDays: 180,
 
@@ -61,6 +67,22 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     set({ completionsByHabitId, countsByHabitId });
   },
 
+  loadMarkov: async () => {
+    const snapshots = await markovService.getAllSnapshots();
+    set({ markovByHabitId: snapshots });
+  },
+
+  recomputeMarkov: async (habitId: string) => {
+    try {
+      const snapshot = await markovService.recomputeHabitMarkov(habitId);
+      set((state) => ({
+        markovByHabitId: { ...state.markovByHabitId, [habitId]: snapshot },
+      }));
+    } catch (e) {
+      console.warn("Markov recompute failed for", habitId, e);
+    }
+  },
+
   refresh: async () => {
     set({ isLoading: true });
     try {
@@ -71,6 +93,13 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       const startISO = toISODate(subDays(new Date(), gridRangeDays));
 
       await get().loadCompletionsForRange(startISO, endISO);
+
+      // Load cached Markov snapshots, then recompute all in background
+      await get().loadMarkov();
+      const { habits } = get();
+      const ids = habits.map((h) => h.id);
+      const fresh = await markovService.recomputeAllHabits(ids);
+      set({ markovByHabitId: fresh });
     } finally {
       set({ isLoading: false });
     }
@@ -101,6 +130,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
     // Persist
     await completionsRepo.incrementCount(habitId, today);
+
+    // Recompute Markov in background
+    get().recomputeMarkov(habitId);
   },
 
   resetTodayCount: async (habitId: string) => {
@@ -123,6 +155,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
     // Persist
     await completionsRepo.deleteForDate(habitId, today);
+
+    // Recompute Markov in background
+    get().recomputeMarkov(habitId);
   },
 
   toggleDate: async (habitId: string, dateISO: string) => {
@@ -158,6 +193,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
     // Persist to DB
     await completionsRepo.toggle(habitId, dateISO);
+
+    // Recompute Markov in background
+    get().recomputeMarkov(habitId);
   },
 
   createHabit: async (data: HabitInput) => {
@@ -210,6 +248,14 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       }
 
       await habitsRepo.deleteHabit(id);
+      await markovService.deleteHabitMarkov(id);
+
+      // Remove Markov data from state
+      set((state) => {
+        const newMarkov = { ...state.markovByHabitId };
+        delete newMarkov[id];
+        return { markovByHabitId: newMarkov };
+      });
     } catch (error) {
       // Restore previous state on failure
       if (habitToDelete) {

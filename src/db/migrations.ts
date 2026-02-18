@@ -68,5 +68,36 @@ export async function runMigrations(): Promise<void> {
     );
   `);
 
+  // ─── Markov chain tables ──────────────────────────────
+  await execAsync(`
+    CREATE TABLE IF NOT EXISTS markov_counts (
+      habitId TEXT NOT NULL,
+      fromState TEXT NOT NULL,
+      toState TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      updatedAt INTEGER NOT NULL,
+      PRIMARY KEY (habitId, fromState, toState)
+    );
+  `);
+
+  await execAsync(`
+    CREATE TABLE IF NOT EXISTS markov_params (
+      habitId TEXT PRIMARY KEY,
+      currentState TEXT NOT NULL DEFAULT 'MISS',
+      pDoneTomorrow REAL NOT NULL DEFAULT 0.5,
+      momentum REAL NOT NULL DEFAULT 50,
+      riskLevel TEXT NOT NULL DEFAULT 'LOW',
+      stabilityState TEXT NOT NULL DEFAULT 'COLD',
+      matrixJson TEXT NOT NULL DEFAULT '{}',
+      totalTransitions INTEGER NOT NULL DEFAULT 0,
+      updatedAt INTEGER NOT NULL
+    );
+  `);
+
+  await execAsync(`
+    CREATE INDEX IF NOT EXISTS idx_markov_counts_habitId
+    ON markov_counts(habitId);
+  `);
+
   console.log("migrations ok");
 }

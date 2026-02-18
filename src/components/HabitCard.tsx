@@ -11,10 +11,12 @@ import Animated, {
 import { todayISO } from '../domain/dates';
 import { Habit } from '../domain/models';
 import { computeLongestStreak, computeStreak } from '../domain/streaks';
+import { MarkovSnapshot } from '../markov/types';
 import { press, spring, timing } from '../motion/tokens';
 import { colors, radii } from '../theme/tokens';
 import { hapticTap } from '../utils/haptics';
 import HabitGrid from './HabitGrid';
+import MomentumBadge from './MomentumBadge';
 import AnimatedPressable from './ui/AnimatedPressable';
 
 const AnimatedPressableView = Animated.createAnimatedComponent(Pressable);
@@ -24,6 +26,7 @@ interface HabitCardProps {
   completions: Set<string>;
   counts?: Record<string, number>;
   todayCount?: number;
+  markovSnapshot?: MarkovSnapshot | null;
   startISO: string;
   endISO: string;
   onToggleToday: () => void;
@@ -41,6 +44,7 @@ function HabitCard({
   completions,
   counts = {},
   todayCount = 0,
+  markovSnapshot,
   startISO,
   endISO,
   onToggleToday,
@@ -175,6 +179,7 @@ function HabitCard({
             <Ionicons name="checkmark-circle" size={12} color={habit.color} />
             <Text style={styles.statValue}>{total}</Text>
           </View>
+          <MomentumBadge snapshot={markovSnapshot ?? null} compact />
         </View>
         <View style={styles.gridContainer}>
           <HabitGrid

@@ -21,7 +21,7 @@ type HomeScreenProps = {
 };
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
-  const { habits, isLoading, refresh, toggleToday, incrementToday, resetTodayCount, completionsByHabitId, countsByHabitId, gridRangeDays, seedSampleHabits } = useHabitsStore();
+  const { habits, isLoading, refresh, toggleToday, incrementToday, resetTodayCount, completionsByHabitId, countsByHabitId, markovByHabitId, gridRangeDays, seedSampleHabits } = useHabitsStore();
   const [isSeeding, setIsSeeding] = useState(false);
 
   const { startISO, endISO } = useMemo(() => {
@@ -58,6 +58,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       const completions = completionsByHabitId[habit.id] || new Set<string>();
       const counts = countsByHabitId[habit.id] || {};
       const today = todayISO();
+      const markovSnapshot = markovByHabitId[habit.id] ?? null;
       return (
         <AnimatedListItem index={index}>
           <HabitCard
@@ -65,6 +66,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             completions={completions}
             counts={counts}
             todayCount={counts[today] || 0}
+            markovSnapshot={markovSnapshot}
             startISO={startISO}
             endISO={endISO}
             onToggleToday={() => toggleToday(habit.id)}
@@ -76,7 +78,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </AnimatedListItem>
       );
     },
-    [completionsByHabitId, countsByHabitId, startISO, endISO, toggleToday, incrementToday, resetTodayCount, navigation]
+    [completionsByHabitId, countsByHabitId, markovByHabitId, startISO, endISO, toggleToday, incrementToday, resetTodayCount, navigation]
   );
 
   const handleSeedSamples = async () => {
