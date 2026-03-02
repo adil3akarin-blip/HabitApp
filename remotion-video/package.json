@@ -1,0 +1,20 @@
+{
+  "name": "habit-grid-app-store-video",
+  "version": "1.0.0",
+  "description": "App Store video presentation for Habit Grid",
+  "scripts": {
+    "start": "remotion studio",
+    "build": "remotion render AppStoreVideo out/habit-grid.mp4",
+    "render": "remotion render AppStoreVideo out/habit-grid.mp4 --codec=h264"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.290",
+    "remotion": "4.0.290",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.1",
+    "typescript": "^5.4.5"
+  }
+}
